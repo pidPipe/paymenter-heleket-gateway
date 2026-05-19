@@ -1,0 +1,14 @@
+{
+    "name": "paymenter/heleket",
+    "description": "Heleket crypto payment gateway for Paymenter",
+    "type": "paymenter-extension",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Paymenter\\Extensions\\Gateways\\Heleket\\": "./"
+        }
+    },
+    "require": {
+        "php": "^8.3"
+    }
+}
