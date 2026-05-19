@@ -1,165 +1,165 @@
 # Heleket Gateway for Paymenter
 
-Шлюз для приёма криптовалютных платежей через [Heleket](https://heleket.com) в [Paymenter](https://paymenter.org).
+A gateway for accepting crypto payments via [Heleket](https://heleket.com) in [Paymenter](https://paymenter.org).
 
-Поддерживаются BTC, ETH, USDT (TRC20/ERC20/BEP20), TON, LTC, BNB, TRX и др. — список валют определяется настройками вашего Heleket-кабинета.
-
----
-
-## Возможности
-
-- Создание счетов через Heleket Hosted Payment Page (клиент сам выбирает монету и сеть)
-- Полная обработка вебхуков (14 статусов Heleket)
-- Проверка подписи входящих вебхуков (MD5 по официальному алгоритму Heleket)
-- **Защита от двойных вебхуков** — повторная доставка не активирует услугу второй раз
-- Underpayment Tolerance — принимать платежи с допустимым недополучением (0–5%)
-- Передача комиссии Heleket клиенту (`subtract`, 0–100%)
-- Настраиваемое время жизни счёта (5 мин – 12 часов)
-- Подробное логирование в `storage/logs/laravel.log`
+Supports BTC, ETH, USDT (TRC20/ERC20/BEP20), TON, LTC, BNB, TRX and others — the available currencies are defined by your Heleket merchant cabinet settings.
 
 ---
 
-## Установка
+## Features
 
-### Требования
+- Invoice creation via the Heleket Hosted Payment Page (customer picks the coin and network)
+- Full webhook handling (all 14 Heleket statuses)
+- Incoming webhook signature verification (MD5, official Heleket algorithm)
+- **Double-webhook protection** — a retried delivery never activates the service twice
+- Underpayment Tolerance — accept payments with an allowed shortfall (0–5%)
+- Pass the Heleket fee to the customer (`subtract`, 0–100%)
+- Configurable invoice lifetime (5 min – 12 hours)
+- Detailed logging in `storage/logs/laravel.log`
+
+---
+
+## Installation
+
+### Requirements
 
 - Paymenter **1.5+**
 - PHP **8.3+**
-- Сайт должен быть доступен по HTTPS из интернета (Heleket шлёт вебхуки)
+- Your site must be reachable over HTTPS from the public internet (Heleket sends webhooks to it)
 
-### Шаги
+### Steps
 
-1. **Скачайте архив** `heleket-gateway.zip`.
+1. **Download** `heleket-gateway.zip`.
 
-2. **Распакуйте** в директорию расширений Paymenter:
+2. **Unpack** into the Paymenter extensions directory:
    ```bash
    cd /path/to/paymenter
    unzip heleket-gateway.zip -d extensions/Gateways/Heleket
    ```
-   В результате должна появиться папка `extensions/Gateways/Heleket/` с файлами `Heleket.php`, `routes.php`, `composer.json`.
+   This should produce `extensions/Gateways/Heleket/` containing `Heleket.php`, `routes.php`, `composer.json`.
 
-3. **Обновите автозагрузку** Composer:
+3. **Refresh** the Composer autoloader:
    ```bash
    composer dump-autoload
    ```
 
-4. **Очистите кеш** Paymenter:
+4. **Clear** the Paymenter cache:
    ```bash
    php artisan optimize:clear
    ```
-   Docker: эти шаги(3,4) не нужны — контейнер выполняет их автоматически при запуске.
+   Docker: steps 3 and 4 are not needed — the container runs them automatically on startup.
 
-5. **Включите шлюз** в админке:
+5. **Enable** the gateway in the admin panel:
    `Admin → Extensions → Gateways → Heleket → Enable`
 
 ---
 
-## Настройка
+## Configuration
 
-### 1. Получите ключи в Heleket
+### 1. Get your Heleket keys
 
-В кабинете Heleket: **Настройки → API → Создать ключ**. Понадобятся:
+In the Heleket cabinet: **Settings → API → Create key**. You will need:
 
-- **Merchant UUID** — идентификатор вашего магазина
-- **Payment API Key** — ключ для подписи запросов на создание платежа
+- **Merchant UUID** — your merchant identifier
+- **Payment API Key** — the key used to sign payment requests
 
-### 2. Заполните настройки в админке Paymenter
+### 2. Fill in the settings in the Paymenter admin panel
 
 `Admin → Extensions → Gateways → Heleket → Configure`:
 
-| Поле | Описание |
+| Field | Description |
 |---|---|
-| **Merchant UUID** | UUID магазина из Heleket |
-| **API Key (Payments)** | Payment API Key из Heleket |
-| **Invoice Lifetime (seconds)** | Время жизни счёта. 300–43200. По умолчанию `3600` (1 час) |
-| **Underpayment Tolerance (%)** | Допустимое недополучение (0–5). `1` = принять 99%+ суммы как полную оплату |
-| **Pass Fee to Customer (%)** | % комиссии Heleket, перекладываемой на клиента (0–100). `100` = клиент платит всю комиссию |
-| **Allow Top-Up on Underpayment** | Если включено (по умолчанию) — клиент может доплатить недостающую сумму ещё одной транзакцией. Если выключено — счёт закрывается на первом полученном платеже, даже если он меньше требуемой суммы |
+| **Merchant UUID** | Your merchant UUID from Heleket |
+| **API Key (Payments)** | The Payment API Key from Heleket |
+| **Invoice Lifetime (seconds)** | How long the payment link stays active. 300–43200. Default `3600` (1 hour) |
+| **Underpayment Tolerance (%)** | Allowed shortfall (0–5). `1` means 99%+ of the amount is accepted as a full payment |
+| **Pass Fee to Customer (%)** | Percentage of the Heleket fee passed on to the customer (0–100). `100` means the customer pays the entire fee |
+| **Allow Top-Up on Underpayment** | When enabled (default), the customer can send the missing amount in another transaction. When disabled, the invoice is finalized on the first received payment even if it is below the requested amount |
 
-### 3. Webhook URL — настройка не требуется
+### 3. Webhook URL — no setup required
 
-Плагин автоматически передаёт `url_callback` в каждом запросе на создание платежа — Heleket знает куда слать уведомления без какой-либо ручной настройки в кабинете.
+The plugin automatically passes `url_callback` in every payment creation request — Heleket knows where to deliver notifications without any manual setup in its cabinet.
 
-URL формируется из домена вашего Paymenter-сайта:
+The URL is derived from your Paymenter site domain:
 
 ```
-https://ваш-домен.com/extensions/heleket/webhook
+https://your-domain.com/extensions/heleket/webhook
 ```
 
-> Роут автоматически освобождён от CSRF-защиты. Никаких дополнительных действий не требуется ни в Paymenter, ни в кабинете Heleket.
+> The route is automatically excluded from CSRF protection. No additional action is required, neither in Paymenter nor in the Heleket cabinet.
 
 ---
 
-## Использование
+## Usage
 
-После настройки шлюз доступен клиентам как обычный способ оплаты.
+Once configured, the gateway becomes available to customers as a regular payment method.
 
-**Сценарий оплаты:**
+**Payment flow:**
 
-1. Клиент создаёт заказ в Paymenter и выбирает Heleket
-2. Перенаправляется на страницу Heleket, выбирает криптовалюту и сеть
-3. Отправляет платёж на сгенерированный адрес
-4. Heleket уведомляет наш сервер через вебхук
-5. После статуса `paid` (или `paid_over`) Paymenter активирует услугу
+1. The customer creates an order in Paymenter and selects Heleket
+2. They are redirected to the Heleket page and pick a coin and network
+3. They send the payment to the generated address
+4. Heleket notifies the server via webhook
+5. Once the status reaches `paid` (or `paid_over`), Paymenter activates the service
 
 ---
 
-## Обработка статусов Heleket
+## Heleket status handling
 
-| Статус Heleket | Действие плагина |
+| Heleket status | Plugin action |
 |---|---|
-| `process`, `check`, `confirm_check` | Транзакция в статусе `processing`, услуга не активируется |
-| `paid`, `paid_over` | Успех — `succeeded`, услуга активируется |
-| `wrong_amount` | `processing` — ждём доплату |
-| `wrong_amount_waiting` | `processing` — Heleket ждёт доплату от клиента |
-| `confirmations_waiting` | `processing` — ждём подтверждений сети |
-| `fail`, `cancel`, `system_fail` | `failed`, счёт остаётся неоплаченным |
-| `locked` | `processing` — средства заблокированы AML-проверкой |
-| `refund_process`, `refund_fail`, `refund_paid` | Только логирование, на статус Paymenter не влияет |
+| `process`, `check`, `confirm_check` | Transaction marked `processing`, service not activated |
+| `paid`, `paid_over` | Success — `succeeded`, service activated |
+| `wrong_amount` | `processing` — waiting for the top-up |
+| `wrong_amount_waiting` | `processing` — Heleket is waiting for the customer to top up |
+| `confirmations_waiting` | `processing` — waiting for network confirmations |
+| `fail`, `cancel`, `system_fail` | `failed`, invoice stays unpaid |
+| `locked` | `processing` — funds locked by AML check |
+| `refund_process`, `refund_fail`, `refund_paid` | Logged only, does not affect the Paymenter status |
 
 ---
 
-## Защита от двойных вебхуков
+## Double-webhook protection
 
-Реализована на двух уровнях:
+Implemented on two levels:
 
-1. **БД-уровень** — Paymenter использует `updateOrCreate` по полю `transaction_id` (UUID платежа от Heleket). Дубликат строки в `invoice_transactions` создан не будет.
+1. **Database level** — Paymenter uses `updateOrCreate` keyed on `transaction_id` (the Heleket payment UUID). No duplicate row will be created in `invoice_transactions`.
 
-2. **Логика плагина** — перед обработкой проверяется, не был ли уже этот `UUID` финализирован в статусе `succeeded` или `failed`. Если да — webhook возвращает `200 OK` с телом `{"status":"already_processed"}` без повторной активации услуги, рассылки писем и других побочных эффектов.
-
----
-
-## Безопасность
-
-- Все исходящие запросы подписываются: `md5(base64(json) + api_key)`
-- Все входящие вебхуки проверяются по тому же алгоритму
-- При невалидной подписи вебхук отклоняется с `HTTP 401`
-- Логи подписи не содержат `api_key`
+2. **Plugin logic** — before processing, the plugin checks whether this `UUID` has already been finalized with the `succeeded` or `failed` status. If so, the webhook returns `200 OK` with `{"status":"already_processed"}` and skips service activation, email dispatch, and any other side effects.
 
 ---
 
-## Диагностика
+## Security
 
-Все события пишутся в `storage/logs/laravel.log` с префиксом `Heleket`:
+- All outgoing requests are signed: `md5(base64(json) + api_key)`
+- All incoming webhooks are verified with the same algorithm
+- An invalid signature is rejected with `HTTP 401`
+- The API key is never written to the logs
+
+---
+
+## Diagnostics
+
+All events are written to `storage/logs/laravel.log` with the `Heleket` prefix:
 
 ```bash
 tail -f storage/logs/laravel.log | grep -i heleket
 ```
 
-Типичные сообщения:
+Typical messages:
 
-- `Heleket webhook: invalid signature` — неверный API-ключ или Heleket изменил формат
-- `Heleket webhook: order not found` — `order_id` не соответствует ни одному счёту
-- `Heleket webhook: duplicate received` — повторная доставка вебхука (норма)
-- `Heleket API error` — ошибка от Heleket при создании платежа
+- `Heleket webhook: invalid signature` — wrong API key, or Heleket changed the format
+- `Heleket webhook: order not found` — `order_id` does not match any invoice
+- `Heleket webhook: duplicate received` — webhook retry (normal)
+- `Heleket API error` — Heleket returned an error when creating a payment
 
 ---
 
-## Поддержка
+## Support
 
-- Документация Heleket API: <https://heleket.com/docs>
-- Документация Paymenter: <https://paymenter.org/docs>
+- Heleket API documentation: <https://heleket.com/docs>
+- Paymenter documentation: <https://paymenter.org/docs>
 
-## Лицензия
+## License
 
 MIT
